@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simulateur PEA — Intérêts composés</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --bg:#FAF8F3; --bg-alt:#F1EDE3; --ink:#1C2B22; --ink-soft:#5B6B5E;
+    --emerald:#2F6B4F; --emerald-soft:rgba(47,107,79,0.16);
+    --gold:#B08D57; --border:#DDD5C3; --card:#FFFFFF; --danger:#9C4A3C;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'Inter', system-ui, -apple-system, sans-serif;
+    padding:28px 18px 56px;
+  }
+  .container{ max-width:640px; margin:0 auto; }
+  .eyebrow{
+    font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--gold); font-weight:600; margin-bottom:6px;
+  }
+  .eyebrow.emerald{ color:var(--emerald); }
+  h1{ font-family:'Fraunces', Georgia, serif; font-weight:600; font-size:28px; line-height:1.15; margin:0; }
+  h2{ font-family:'Fraunces', Georgia, serif; font-weight:600; font-size:20px; margin:0; }
+  h3{ font-family:'Fraunces', Georgia, serif; font-weight:600; font-size:16px; margin:0; }
+  p.lead{ font-size:13.5px; color:var(--ink-soft); margin-top:8px; line-height:1.5; }
+  .card{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:16px; }
+  .controls-grid{ display:flex; flex-wrap:wrap; gap:18px; }
+  .control{ flex:1 1 140px; }
+  .control-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; font-size:12.5px; color:var(--ink-soft); }
+  .control-value{ font-family:'IBM Plex Mono', monospace; font-size:13.5px; font-weight:600; color:var(--ink); }
+  input[type=range]{ width:100%; accent-color:var(--emerald); height:4px; }
+  .summary-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:22px; }
+  .summary-card{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:12px 10px; }
+  .summary-label{ font-size:10.5px; color:var(--ink-soft); margin-bottom:3px; }
+  .summary-value{ font-family:'IBM Plex Mono', monospace; font-size:14.5px; font-weight:600; }
+  .chart-wrap{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px 8px 6px; margin-bottom:10px; }
+  .legend{ font-size:11.5px; color:var(--ink-soft); margin-bottom:26px; padding-left:4px; }
+  .table-card{ background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden; margin-bottom:28px; }
+  table{ width:100%; border-collapse:collapse; font-family:'IBM Plex Mono', monospace; font-size:12.5px; }
+  thead tr{ background:var(--bg-alt); font-family:'Inter', sans-serif; font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.04em; }
+  th{ padding:8px 14px; font-weight:600; text-align:right; }
+  th:first-child{ text-align:left; }
+  td{ padding:7px 14px; border-top:1px solid var(--border); }
+  tr:nth-child(even){ background:var(--bg-alt); }
+  .table-scroll{ overflow:auto; max-height:320px; }
+  input[type=month], input[type=number], input[type=text]{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; border:1px solid var(--border);
+    border-radius:8px; padding:7px 9px; background:var(--bg); color:var(--ink); width:100%;
+  }
+  input:focus{ outline:2px solid var(--emerald); outline-offset:1px; }
+  .btn{
+    display:inline-flex; align-items:center; gap:6px; border:none; border-radius:9px;
+    padding:9px 16px; font-family:'Inter', sans-serif; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .btn-primary{ background:var(--emerald); color:#fff; }
+  .btn-gold{ background:var(--gold); color:#fff; }
+  .btn-ghost{ background:var(--bg-alt); color:var(--ink); border:1px solid var(--border); }
+  .btn-icon{ background:none; border:none; cursor:pointer; display:inline-flex; padding:2px; font-size:13px; }
+  .chip{
+    font-size:11.5px; color:var(--ink-soft); background:var(--bg-alt); border:1px solid var(--border);
+    border-radius:20px; padding:5px 11px; cursor:pointer; font-family:'Inter', sans-serif;
+  }
+  .row{ display:flex; flex-wrap:wrap; gap:8px; }
+  .field{ flex:1 1 100px; }
+  .field label{ display:block; font-size:10.5px; color:var(--ink-soft); margin-bottom:3px; }
+  .error{ font-size:11.5px; color:var(--danger); margin-bottom:6px; min-height:14px; }
+  .empty{ border:1px dashed var(--border); border-radius:14px; padding:20px 16px; text-align:center; color:var(--ink-soft); font-size:13px; margin-bottom:26px; }
+  .asset-card{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .asset-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  .purchase-row{ display:flex; align-items:flex-end; gap:8px; margin-bottom:12px; padding-bottom:12px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .gain-badge{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; font-weight:600; white-space:nowrap; padding-bottom:8px; }
+  .pos{ color:var(--emerald); }
+  .neg{ color:var(--danger); }
+  .muted{ color:var(--ink-soft); }
+  .disclaimer{ font-size:11px; color:var(--ink-soft); margin-top:4px; line-height:1.5; }
+  svg.chart{ width:100%; height:auto; display:block; }
+  .summary-line{ font-size:13px; color:var(--ink-soft); margin-bottom:16px; padding-left:4px; }
+  ::-webkit-scrollbar{ height:6px; width:6px; }
+  ::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="eyebrow">PEA · Suivi &amp; projection</div>
+  <h1>Tes versements, et où ça t'emmène</h1>
+  <p class="lead">Note chaque versement que tu fais sur ton PEA, puis ajoute régulièrement la valeur affichée par ton courtier. Le total versé et tes intérêts réels sont calculés automatiquement à partir de tes vrais dépôts — pas déduits d'une plus-value.</p>
+
+  <div class="eyebrow emerald">Versements</div>
+  <h2>Mes dépôts sur le PEA</h2>
+  <p class="lead">Ajoute chaque versement (mensuel ou ponctuel). Le total versé ci-dessous sert de base au calcul de tes intérêts réels.</p>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <div class="field"><label>Date</label><input type="date" id="versement-date" /></div>
+      <div class="field"><label>Montant versé (€)</label><input type="number" step="0.01" placeholder="ex. 50" id="versement-amount" /></div>
+    </div>
+    <div class="error" id="versement-error"></div>
+    <button class="btn btn-gold" data-action="add-versement">+ Ajouter ce versement</button>
+  </div>
+
+  <div id="versements-content"></div>
+
+  <div class="eyebrow emerald" style="margin-top:4px">Relevés de valeur</div>
+  <h2>Mes relevés, mois après mois</h2>
+  <p class="lead">Ajoute juste la valeur de ton PEA affichée par ton courtier ; le versé cumulé (issu de tes versements ci-dessus) et tes intérêts réels sont calculés automatiquement.</p>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <div class="field"><label>Date</label><input type="date" id="real-date" /></div>
+      <div class="field"><label>Valeur du PEA (€)</label><input type="number" step="0.01" placeholder="ex. 312" id="real-balance" /></div>
+    </div>
+    <div class="error" id="real-error"></div>
+    <button class="btn btn-primary" data-action="add-real">+ Ajouter ce relevé</button>
+  </div>
+
+  <div id="real-content"></div>
+
+  <div class="eyebrow emerald" style="margin-top:4px">Projection</div>
+  <h2>Si ça continue sur cette tendance</h2>
+  <p class="lead">Calculée à partir du taux de rendement réellement constaté entre tes relevés et de ton versement mensuel moyen observé — pas un taux supposé.</p>
+
+  <div class="card">
+    <div class="control">
+      <div class="control-head"><span>Horizon de projection</span><span class="control-value" id="proj-horizon-val"></span></div>
+      <input type="range" id="proj-horizon" min="1" max="40" step="1" />
+    </div>
+  </div>
+
+  <div id="projection-content"></div>
+
+
+  <div class="eyebrow emerald" style="margin-top:4px">Patrimoine</div>
+  <h2>Vue d'ensemble</h2>
+  <p class="lead">Le total de ton PEA (qui inclut déjà tes lignes actions/ETF) plus tes éventuels comptes-titres séparés, hors PEA.</p>
+
+  <div id="patrimoine-content"></div>
+
+  <div class="eyebrow" style="margin-top:4px">Suivi actions / ETF</div>
+  <h2>Le cours de tes lignes, dans le temps</h2>
+  <p class="lead">Ajoute une action ou un ETF, puis enregistre son cours (et la quantité détenue si tu veux suivre la valeur totale de la ligne).</p>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <input type="text" placeholder="Nom ou ticker, ex. PUST" id="asset-name" style="flex:1.4" />
+      <input type="number" step="0.01" placeholder="Prix d'achat (optionnel)" id="asset-price" style="flex:1" />
+      <button class="btn btn-primary" data-action="add-asset" style="white-space:nowrap">+ Ajouter</button>
+    </div>
+    <div class="row" id="asset-chips"></div>
+  </div>
+
+  <div id="assets-container"></div>
+
+  <div class="eyebrow" style="margin-top:4px">Sauvegarde &amp; restauration</div>
+  <h2>Garder tes données en sécurité</h2>
+  <p class="lead">Comme tes données vivent uniquement dans ce fichier, télécharge une sauvegarde de temps en temps — utile si tu vides le cache du navigateur, changes d'appareil, ou veux transférer tes données ailleurs.</p>
+
+  <div class="card">
+    <div class="row" style="gap:10px;margin-bottom:12px">
+      <button class="btn btn-primary" data-action="show-backup">↓ Afficher ma sauvegarde</button>
+      <label for="import-file-input" class="btn btn-ghost" style="cursor:pointer">↑ Restaurer une sauvegarde</label>
+    </div>
+    <div id="backup-display" style="display:none;margin-bottom:10px">
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:6px">Copie ce texte et colle-le dans un email, une note ou un fichier texte pour le conserver :</div>
+      <textarea id="backup-text" readonly style="width:100%;height:120px;font-family:'IBM Plex Mono',monospace;font-size:10px;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);resize:none"></textarea>
+      <button class="btn btn-ghost" data-action="copy-backup" style="margin-top:8px;width:100%">Copier dans le presse-papier</button>
+      <div id="copy-status" style="font-size:11.5px;color:var(--emerald);margin-top:6px;display:none">✓ Copié !</div>
+    </div>
+    <div style="font-size:11px;color:var(--ink-soft);margin-bottom:10px">Pour restaurer : colle le texte de sauvegarde dans le champ ci-dessous et clique sur Restaurer.</div>
+    <textarea id="restore-text" placeholder="Colle ici le texte de ta sauvegarde..." style="width:100%;height:80px;font-family:'IBM Plex Mono',monospace;font-size:10px;border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink);resize:none;margin-bottom:8px"></textarea>
+    <button class="btn btn-ghost" data-action="restore-from-text" style="width:100%">↑ Restaurer depuis ce texte</button>
+    <input type="file" id="import-file-input" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none" />
+    <div id="backup-status" style="font-size:11.5px;color:var(--ink-soft);margin-top:8px"></div>
+  </div>
+
+  <p class="disclaimer">
+    La projection extrapole ton rythme réel (taux annualisé constaté + versement mensuel moyen observé sur tes relevés) ; ce n'est pas une garantie de performance future, juste la continuation de ta tendance actuelle.
+    Tes données sont enregistrées uniquement sur cet appareil, dans ce fichier — elles ne sont pas synchronisées ailleurs.
+  </p>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "pea-tool-state-v1";
+  var MOIS = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+  var SUGGESTED_ASSETS = ["PUST (Amundi Nasdaq-100)", "PAEEM", "BNP GUARD", "2CRSi"];
+
+  var state = {
+    projHorizon: 15,
+    real: [],
+    versements: [],
+    assets: [],
+    assetEntries: {}
+  };
+
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return;
+      var parsed = JSON.parse(raw);
+      state.projHorizon = parsed.projHorizon || 15;
+      state.real = parsed.real || [];
+      state.versements = Array.isArray(parsed.versements) ? parsed.versements : [];
+      state.assets = parsed.assets || [];
+      state.assetEntries = parsed.assetEntries || {};
+    }catch(e){ /* pas de données valides, on garde les valeurs par défaut */ }
+  }
+
+  function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ /* stockage indisponible */ }
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  function fmtEur(n){ return Math.round(n).toLocaleString("fr-FR") + " €"; }
+
+  function fmtSignedEur(n){
+    if(n === null || n === undefined) return "—";
+    var sign = n > 0 ? "+" : (n < 0 ? "−" : "");
+    return sign + Math.abs(n).toFixed(2).replace(".", ",") + " €";
+  }
+
+  function fmtSignedPct(n){
+    if(n === null || n === undefined) return "";
+    var sign = n > 0 ? "+" : (n < 0 ? "−" : "");
+    return sign + Math.abs(n).toFixed(1).replace(".", ",") + " %";
+  }
+
+  function monthLabel(ym){
+    if(!ym) return "";
+    var parts = ym.split("-");
+    var y = parts[0], m = parts[1];
+    return MOIS[parseInt(m, 10) - 1] + " " + y;
+  }
+
+  function monthToDate(ym){
+    var p = ym.split("-").map(function(x){ return parseInt(x, 10); });
+    return new Date(p[0], p[1] - 1, p[2] || 1);
+  }
+
+  function entryLabel(s){
+    var p = s.split("-");
+    if(p.length >= 3){
+      return parseInt(p[2], 10) + " " + MOIS[parseInt(p[1], 10) - 1];
+    }
+    return monthLabel(s);
+  }
+
+  function monthsBetween(a, b){
+    var pa = a.split("-").map(function(x){ return parseInt(x, 10); });
+    var pb = b.split("-").map(function(x){ return parseInt(x, 10); });
+    return (pb[0] - pa[0]) * 12 + (pb[1] - pa[1]);
+  }
+
+  // ---------- CSV / fichiers ----------
+  function csvEscape(v){
+    var s = (v === null || v === undefined) ? "" : String(v);
+    if(/["\n;]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function toCsv(headers, rows){
+    var lines = [headers.map(csvEscape).join(";")];
+    rows.forEach(function(row){ lines.push(row.map(csvEscape).join(";")); });
+    return lines.join("\r\n");
+  }
+
+  function downloadFile(filename, content, mime){
+    var a = document.createElement("a");
+    try{
+      // Data URI en base64 : évite complètement Blob/createObjectURL, dont la libération
+      // (révocation) trop précoce peut produire des fichiers vides ou tronqués sur certains
+      // navigateurs mobiles (notamment Chrome Android sur une page ouverte en file://).
+      var base64 = btoa(unescape(encodeURIComponent(content)));
+      a.href = "data:" + mime + ";base64," + base64;
+    } catch(e){
+      // Filet de sécurité si l'encodage base64 échoue pour une raison quelconque.
+      var blob = new Blob([content], { type: mime });
+      a.href = URL.createObjectURL(blob);
+    }
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ if(a.parentNode) document.body.removeChild(a); }, 5000);
+  }
+
+  // ---------- Générateur de graphique SVG ----------
+  function buildChart(opts){
+    var width = opts.width || 600, height = opts.height || 200;
+    var labels = opts.labels || [];
+    var series = opts.series || [];
+    var refLine = opts.refLine || null;
+    var yFormat = opts.yFormat || function(v){ return Math.round(v); };
+
+    var padL = 46, padR = 10, padT = 14, padB = 24;
+    var innerW = width - padL - padR, innerH = height - padT - padB;
+    var n = labels.length;
+
+    var hasArea = series.some(function(s){ return s.area; });
+    var allVals = [];
+    series.forEach(function(s){ s.data.forEach(function(v){ if(v !== null && v !== undefined) allVals.push(v); }); });
+    if(refLine) allVals.push(refLine.value);
+    if(allVals.length === 0) allVals = [0, 1];
+
+    var dataMin = Math.min.apply(null, allVals);
+    var dataMax = Math.max.apply(null, allVals);
+    if(dataMax === dataMin){ dataMax = dataMin + 1; dataMin = dataMin - 1; }
+    var range = dataMax - dataMin;
+    var padAmt = range * 0.1;
+
+    var minV = hasArea ? Math.min(0, dataMin - padAmt) : dataMin - padAmt;
+    var maxV = dataMax + padAmt;
+
+    function scaleX(i){ return n <= 1 ? padL + innerW / 2 : padL + (i * (innerW / (n - 1))); }
+    function scaleY(v){ return padT + innerH - ((v - minV) / (maxV - minV)) * innerH; }
+
+    var gridLines = "";
+    var gridCount = 4;
+    for(var g = 0; g <= gridCount; g++){
+      var v = minV + (maxV - minV) * (g / gridCount);
+      var y = scaleY(v);
+      gridLines += '<line x1="' + padL + '" y1="' + y + '" x2="' + (width - padR) + '" y2="' + y + '" stroke="#DDD5C3" stroke-width="1" />';
+      gridLines += '<text x="' + (padL - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="9.5" fill="#5B6B5E" font-family="IBM Plex Mono, monospace">' + escapeHtml(yFormat(v)) + '</text>';
+    }
+
+    var xLabels = "";
+    var interval = n > 10 ? Math.ceil(n / 8) : 1;
+    labels.forEach(function(lab, i){
+      if(i % interval !== 0 && i !== n - 1) return;
+      xLabels += '<text x="' + scaleX(i) + '" y="' + (height - 6) + '" text-anchor="middle" font-size="9.5" fill="#5B6B5E" font-family="IBM Plex Mono, monospace">' + escapeHtml(lab) + '</text>';
+    });
+
+    var refSvg = "";
+    if(refLine){
+      var ry = scaleY(refLine.value);
+      refSvg = '<line x1="' + padL + '" y1="' + ry + '" x2="' + (width - padR) + '" y2="' + ry + '" stroke="#1C2B22" stroke-width="1" stroke-dasharray="3 3" />' +
+               '<text x="' + (padL + 4) + '" y="' + (ry - 4) + '" font-size="9.5" fill="#5B6B5E" font-family="IBM Plex Mono, monospace">' + escapeHtml(refLine.label) + '</text>';
+    }
+
+    var seriesSvg = "";
+    series.forEach(function(s){
+      var pts = [];
+      s.data.forEach(function(v, i){
+        if(v === null || v === undefined) return;
+        pts.push({ x: scaleX(i), y: scaleY(v), i: i, v: v });
+      });
+      if(pts.length === 0) return;
+
+      if(s.area && pts.length >= 2){
+        var baseline = scaleY(minV);
+        var poly = pts.map(function(p){ return p.x + "," + p.y; }).join(" ") +
+                   " " + pts[pts.length - 1].x + "," + baseline +
+                   " " + pts[0].x + "," + baseline;
+        seriesSvg += '<polygon points="' + poly + '" fill="' + s.color + '" opacity="0.16" />';
+      }
+
+      var lineStr = pts.map(function(p){ return p.x + "," + p.y; }).join(" ");
+      seriesSvg += '<polyline points="' + lineStr + '" fill="none" stroke="' + s.color + '" stroke-width="2"' + (s.dashed ? ' stroke-dasharray="4 3"' : '') + ' />';
+
+      pts.forEach(function(p){
+        seriesSvg += '<circle cx="' + p.x + '" cy="' + p.y + '" r="2.6" fill="' + s.color + '"><title>' + escapeHtml(labels[p.i]) + " : " + escapeHtml(yFormat(p.v)) + '</title></circle>';
+      });
+    });
+
+    return '<svg class="chart" viewBox="0 0 ' + width + ' ' + height + '" xmlns="http://www.w3.org/2000/svg">' + gridLines + seriesSvg + refSvg + xLabels + '</svg>';
+  }
+
+  // ---------- Rendement réel constaté (méthode de Dietz modifiée) ----------
+  // Cette méthode mesure le rendement réel à partir des relevés, en tenant compte
+  // du moment où chaque versement a eu lieu — sans hypothèse arbitraire de taux.
+  function computeRealReturn(sorted){
+    if(sorted.length < 2) return null;
+    var first = sorted[0], last = sorted[sorted.length - 1];
+    var dFirst = monthToDate(first.month), dLast = monthToDate(last.month);
+    var totalDays = (dLast.getTime() - dFirst.getTime()) / 86400000;
+    if(totalDays <= 0) return null;
+
+    var BV = first.balance;
+    var EV = last.balance;
+    var netCF = 0, weightedCF = 0;
+    for(var i = 1; i < sorted.length; i++){
+      var cf = sorted[i].contributed - sorted[i - 1].contributed;
+      var di = monthToDate(sorted[i].month);
+      var daysFromStart = (di.getTime() - dFirst.getTime()) / 86400000;
+      var weight = (totalDays - daysFromStart) / totalDays;
+      netCF += cf;
+      weightedCF += weight * cf;
+    }
+    var denom = BV + weightedCF;
+    if(denom <= 0) return null;
+
+    var periodReturn = (EV - BV - netCF) / denom;
+    var years = totalDays / 365.25;
+    var annual = Math.pow(1 + periodReturn, 1 / years) - 1;
+    if(!isFinite(annual)) return null;
+
+    var monthsElapsed = monthsBetween(first.month, last.month);
+    var avgMonthly = monthsElapsed > 0 ? netCF / monthsElapsed : 0;
+
+    return { annual: annual, avgMonthly: avgMonthly, years: years };
+  }
+
+  // Découpe les relevés par année calendaire et calcule le rendement constaté de chaque année
+  // (entre le dernier relevé de l'année précédente, ou le 1er relevé de l'année si pas de précédent,
+  // et le dernier relevé de l'année en cours), en réutilisant la même méthode de Dietz modifiée.
+  function computeYearlyReturns(sorted){
+    if(sorted.length < 2) return [];
+    var yearsSeen = {};
+    sorted.forEach(function(e){ yearsSeen[parseInt(e.month.slice(0, 4), 10)] = true; });
+    var yearList = Object.keys(yearsSeen).map(Number).sort(function(a, b){ return a - b; });
+    var results = [];
+    yearList.forEach(function(y){
+      var priorIdx = -1;
+      for(var i = 0; i < sorted.length; i++){
+        if(parseInt(sorted[i].month.slice(0, 4), 10) < y) priorIdx = i;
+      }
+      var yearEntries = sorted.filter(function(e){ return parseInt(e.month.slice(0, 4), 10) === y; });
+      if(yearEntries.length === 0) return;
+      var startIdx = priorIdx >= 0 ? priorIdx : sorted.indexOf(yearEntries[0]);
+      var endIdx = sorted.indexOf(yearEntries[yearEntries.length - 1]);
+      if(startIdx === endIdx) return;
+      var subset = sorted.slice(startIdx, endIdx + 1);
+      var r = computeRealReturn(subset);
+      if(r) results.push({ year: y, annual: r.annual, avgMonthly: r.avgMonthly, partial: priorIdx < 0 });
+    });
+    return results;
+  }
+
+  function buildProjectionRows(lastEntry, annualRate, avgMonthly, horizonYears){
+    var monthlyRate = Math.pow(1 + annualRate, 1 / 12) - 1;
+    var balance = lastEntry.balance, contributed = lastEntry.contributed;
+    var startYear = monthToDate(lastEntry.month).getFullYear();
+    var rows = [{ year: 0, label: startYear, contributed: Math.round(contributed), balance: Math.round(balance), interest: Math.round(balance - contributed) }];
+    for(var y = 1; y <= horizonYears; y++){
+      for(var m = 0; m < 12; m++){
+        balance = balance * (1 + monthlyRate) + avgMonthly;
+        contributed += avgMonthly;
+      }
+      rows.push({
+        year: y, label: startYear + y,
+        contributed: Math.round(contributed),
+        balance: Math.round(balance),
+        interest: Math.round(balance - contributed)
+      });
+    }
+    return rows;
+  }
+
+  function renderProjection(){
+    var container = document.getElementById("projection-content");
+    if(!container) return;
+
+    var sorted = state.real.slice().sort(function(a, b){ return a.month.localeCompare(b.month); });
+
+    if(sorted.length < 2){
+      container.innerHTML = '<div class="empty">Ajoute au moins deux relevés, à des mois différents, pour calculer une projection basée sur tes vrais chiffres.</div>';
+      return;
+    }
+
+    var result = computeRealReturn(sorted);
+    if(!result){
+      container.innerHTML = '<div class="empty">Tes relevés sont trop proches dans le temps (ou incohérents) pour estimer un taux fiable — ajoute un relevé à un mois différent.</div>';
+      return;
+    }
+
+    var last = sorted[sorted.length - 1];
+    var rows = buildProjectionRows(last, result.annual, result.avgMonthly, state.projHorizon);
+    var finalRow = rows[rows.length - 1];
+    var rateColor = result.annual >= 0 ? "var(--emerald)" : "var(--danger)";
+
+    var infoHtml = '<div class="summary-line" style="margin-bottom:14px">' +
+      'Taux annualisé constaté : <span style="font-family:\'IBM Plex Mono\',monospace;font-weight:600;color:' + rateColor + '">' + fmtSignedPct(result.annual * 100) + '</span>' +
+      ' &nbsp;·&nbsp; Versement mensuel moyen constaté : <span style="font-family:\'IBM Plex Mono\',monospace;font-weight:600;color:var(--ink)">' + fmtEur(result.avgMonthly) + '</span>' +
+      '</div>';
+
+    var yearly = computeYearlyReturns(sorted);
+    var yearlyHtml = "";
+    if(yearly.length > 0){
+      yearlyHtml = '<div class="table-card" style="margin-bottom:18px">' +
+        '<div style="padding:14px 16px 10px"><h2 style="font-size:15px">Rendement par année</h2></div>' +
+        '<div class="table-scroll"><table><thead><tr><th style="text-align:left">Année</th><th>Taux annualisé</th><th>Versement moyen</th></tr></thead><tbody>' +
+        yearly.map(function(r){
+          var c = r.annual >= 0 ? "var(--emerald)" : "var(--danger)";
+          return '<tr><td>' + r.year + (r.partial ? ' <span class="muted" style="font-size:10px">(partielle)</span>' : '') + '</td>' +
+            '<td style="text-align:right;font-weight:600;color:' + c + '">' + fmtSignedPct(r.annual * 100) + '</td>' +
+            '<td style="text-align:right" class="muted">' + fmtEur(r.avgMonthly) + '</td></tr>';
+        }).join("") +
+        '</tbody></table></div></div>';
+    }
+
+    var summaryHtml = '<div class="summary-grid">' +
+      '<div class="summary-card"><div class="summary-label">Versé projeté</div><div class="summary-value" style="color:var(--gold)">' + fmtEur(finalRow.contributed) + '</div></div>' +
+      '<div class="summary-card"><div class="summary-label">Valeur projetée</div><div class="summary-value" style="color:var(--emerald)">' + fmtEur(finalRow.balance) + '</div></div>' +
+      '<div class="summary-card"><div class="summary-label">Intérêts projetés</div><div class="summary-value">' + fmtEur(finalRow.interest) + '</div></div>' +
+      '</div>';
+
+    var chartHtml = buildChart({
+      width: 600, height: 230,
+      labels: rows.map(function(r){ return String(r.label); }),
+      series: [
+        { data: rows.map(function(r){ return r.balance; }), color: "#2F6B4F", area: true },
+        { data: rows.map(function(r){ return r.contributed; }), color: "#B08D57", dashed: true }
+      ],
+      yFormat: function(v){ return v >= 1000 ? Math.round(v / 1000) + "k€" : Math.round(v) + "€"; }
+    });
+
+    var rowsHtml = rows.map(function(r){
+      return '<tr><td>' + r.label + '</td>' +
+        '<td style="text-align:right" class="muted">' + fmtEur(r.contributed) + '</td>' +
+        '<td style="text-align:right;font-weight:600">' + fmtEur(r.balance) + '</td>' +
+        '<td style="text-align:right;font-weight:600;color:var(--emerald)">' + fmtEur(r.interest) + '</td></tr>';
+    }).join("");
+
+    container.innerHTML = infoHtml + yearlyHtml + summaryHtml +
+      '<div class="chart-wrap">' + chartHtml + '</div>' +
+      '<div class="legend"><span style="color:var(--gold)">┄</span> versements cumulés (projection) &nbsp;&nbsp;<span style="color:var(--emerald)">━</span> valeur projetée</div>' +
+      '<div class="table-card"><div style="padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<h2 style="font-size:16px">Détail année par année (projection)</h2>' +
+      '<button class="btn btn-ghost" style="padding:6px 10px;font-size:11.5px;white-space:nowrap" data-action="export-projection-csv">Export CSV</button></div>' +
+      '<div class="table-scroll"><table><thead><tr><th style="text-align:left">Année</th><th>Versé cumulé</th><th>Valeur</th><th style="color:var(--emerald)">Intérêts</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
+  }
+
+  // ---------- Suivi réel ----------
+  // ---------- Versements (dépôts réels) ----------
+  function contributedAt(date){
+    return state.versements
+      .filter(function(v){ return v.date <= date; })
+      .reduce(function(sum, v){ return sum + v.amount; }, 0);
+  }
+
+  function recomputeAllContributed(){
+    state.real.forEach(function(e){ e.contributed = Math.round(contributedAt(e.month)); });
+  }
+
+  function renderVersements(){
+    var container = document.getElementById("versements-content");
+    if(!container) return;
+    var sorted = state.versements.slice().sort(function(a, b){ return a.date.localeCompare(b.date); });
+    if(sorted.length === 0){
+      container.innerHTML = '<div class="empty">Aucun versement enregistré pour l\'instant — ajoute ton premier dépôt ci-dessus.</div>';
+      return;
+    }
+    var running = 0;
+    var rowsHtml = sorted.map(function(v){
+      running += v.amount;
+      return '<tr><td>' + entryLabel(v.date) + '</td>' +
+        '<td style="text-align:right;font-weight:600">' + fmtEur(v.amount) + '</td>' +
+        '<td style="text-align:right" class="muted">' + fmtEur(running) + '</td>' +
+        '<td style="text-align:center"><button class="btn-icon" style="color:var(--danger)" data-action="remove-versement" data-id="' + v.id + '">✕</button></td></tr>';
+    }).join("");
+    container.innerHTML =
+      '<div class="summary-line">Total versé à ce jour : ' +
+      '<span style="color:var(--ink);font-weight:600;font-family:\'IBM Plex Mono\',monospace">' + fmtEur(running) + '</span></div>' +
+      '<div class="table-card"><div style="padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<h2 style="font-size:16px">Historique des versements</h2>' +
+      '<button class="btn btn-ghost" style="padding:6px 10px;font-size:11.5px;white-space:nowrap" data-action="export-versements-csv">Export CSV</button></div>' +
+      '<div class="table-scroll"><table><thead><tr><th style="text-align:left">Date</th><th>Montant</th><th>Cumul</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
+  }
+
+  function addVersement(){
+    var date = document.getElementById("versement-date").value;
+    var amount = document.getElementById("versement-amount").value;
+    var errorEl = document.getElementById("versement-error");
+    if(!date || amount === ""){
+      errorEl.textContent = "Renseigne la date et le montant versé.";
+      return;
+    }
+    errorEl.textContent = "";
+    state.versements.push({ id: Date.now().toString(), date: date, amount: Math.round(parseFloat(amount) * 100) / 100 });
+    document.getElementById("versement-date").value = todayIso();
+    document.getElementById("versement-amount").value = "";
+    recomputeAllContributed();
+    saveState();
+    renderVersements();
+    renderReal();
+    renderProjection();
+    renderPatrimoine();
+  }
+
+  function removeVersement(id){
+    state.versements = state.versements.filter(function(v){ return v.id !== id; });
+    recomputeAllContributed();
+    saveState();
+    renderVersements();
+    renderReal();
+    renderProjection();
+    renderPatrimoine();
+  }
+
+  function exportVersementsCsv(){
+    var sorted = state.versements.slice().sort(function(a, b){ return a.date.localeCompare(b.date); });
+    var running = 0;
+    var rows = sorted.map(function(v){ running += v.amount; return [v.date, v.amount, running]; });
+    var csv = toCsv(["Date", "Montant", "Cumul"], rows);
+    downloadFile("pea-versements.csv", csv, "text/csv;charset=utf-8");
+  }
+
+  // ---------- Relevés de valeur ----------
+  function renderReal(){
+    var sorted = state.real.slice().sort(function(a, b){ return a.month.localeCompare(b.month); });
+    var container = document.getElementById("real-content");
+    if(sorted.length === 0){
+      container.innerHTML = '<div class="empty">Aucun relevé pour l\'instant — ajoute ton premier point ci-dessus.</div>';
+      return;
+    }
+    var labels = sorted.map(function(e){ return entryLabel(e.month); });
+    var chartHtml = buildChart({
+      width: 600, height: 200,
+      labels: labels,
+      series: [
+        { data: sorted.map(function(e){ return e.balance; }), color: "#2F6B4F", area: true },
+        { data: sorted.map(function(e){ return e.contributed; }), color: "#B08D57", dashed: true }
+      ],
+      yFormat: function(v){ return v >= 1000 ? Math.round(v / 1000) + "k€" : Math.round(v) + "€"; }
+    });
+    var latest = sorted[sorted.length - 1];
+    var latestInterest = latest.balance - latest.contributed;
+    var prevLatest = sorted.length > 1 ? sorted[sorted.length - 2] : null;
+    var latestVariation = prevLatest ? (latest.balance - prevLatest.balance) : null;
+    var varClass = latestVariation === null ? "" : (latestVariation >= 0 ? "pos" : "neg");
+    var varSummary = latestVariation !== null
+      ? ' &nbsp;·&nbsp; Variation depuis le relevé précédent : <span class="' + varClass + '" style="font-family:\'IBM Plex Mono\',monospace;font-weight:600">' + fmtSignedEur(latestVariation) + '</span>'
+      : "";
+
+    var rowsHtml = sorted.map(function(e, i){
+      var interest = e.balance - e.contributed;
+      var prev = i > 0 ? sorted[i - 1] : null;
+      var variation = prev ? (e.balance - prev.balance) : null;
+      var varClass = variation === null ? "muted" : (variation >= 0 ? "pos" : "neg");
+      var varStr = variation === null ? "—" : fmtSignedEur(variation);
+      return '<tr><td>' + entryLabel(e.month) + '</td>' +
+        '<td style="text-align:right" class="muted">' + fmtEur(e.contributed) + '</td>' +
+        '<td style="text-align:right;font-weight:600">' + fmtEur(e.balance) + '</td>' +
+        '<td style="text-align:right;font-weight:600" class="' + varClass + '">' + varStr + '</td>' +
+        '<td style="text-align:right;font-weight:600;color:var(--emerald)">' + fmtEur(interest) + '</td>' +
+        '<td style="text-align:center"><button class="btn-icon" style="color:var(--danger)" data-action="remove-real" data-id="' + e.id + '">✕</button></td></tr>';
+    }).join("");
+
+    container.innerHTML =
+      '<div class="chart-wrap">' + chartHtml + '</div>' +
+      '<div class="summary-line">Dernier relevé (' + entryLabel(latest.month) + ') : ' +
+      '<span style="color:var(--ink);font-weight:600;font-family:\'IBM Plex Mono\',monospace">' + fmtEur(latestInterest) + '</span> d\'intérêts réels cumulés.' + varSummary + '</div>' +
+      '<div class="table-card"><div style="padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+      '<h2 style="font-size:16px">Historique des relevés</h2>' +
+      '<button class="btn btn-ghost" style="padding:6px 10px;font-size:11.5px;white-space:nowrap" data-action="export-real-csv">Export CSV</button></div>' +
+      '<div class="table-scroll"><table><thead><tr><th style="text-align:left">Date</th><th>Versé (cumulé)</th><th>Valeur</th><th>Variation</th><th style="color:var(--emerald)">Intérêts</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
+  }
+
+  function addReal(){
+    var date = document.getElementById("real-date").value;
+    var balance = document.getElementById("real-balance").value;
+    var errorEl = document.getElementById("real-error");
+    if(!date || balance === ""){
+      errorEl.textContent = "Renseigne la date et la valeur du PEA.";
+      return;
+    }
+    errorEl.textContent = "";
+    var balanceNum = parseFloat(balance);
+    state.real = state.real.filter(function(e){ return e.month !== date; });
+    state.real.push({
+      id: Date.now().toString(), month: date,
+      contributed: Math.round(contributedAt(date)),
+      balance: Math.round(balanceNum)
+    });
+    document.getElementById("real-date").value = todayIso();
+    document.getElementById("real-balance").value = "";
+    saveState();
+    renderReal();
+    renderProjection();
+    renderPatrimoine();
+  }
+
+  function removeReal(id){
+    state.real = state.real.filter(function(e){ return e.id !== id; });
+    saveState();
+    renderReal();
+    renderProjection();
+    renderPatrimoine();
+  }
+
+  // ---------- Suivi actions / ETF ----------
+  // ---------- Vue patrimoine global ----------
+  function renderPatrimoine(){
+    var container = document.getElementById("patrimoine-content");
+    if(!container) return;
+
+    var sortedReal = state.real.slice().sort(function(a, b){ return a.month.localeCompare(b.month); });
+    var peaValue = sortedReal.length ? sortedReal[sortedReal.length - 1].balance : 0;
+    var peaInterest = sortedReal.length ? (sortedReal[sortedReal.length - 1].balance - sortedReal[sortedReal.length - 1].contributed) : 0;
+
+    var peaDetailAssets = state.assets.filter(function(a){ return !a.separateAccount; });
+    var outsideAssets = state.assets.filter(function(a){ return a.separateAccount; });
+
+    // Pour chaque actif, récupère la valeur (prix × qté) à une date donnée
+    // en utilisant le dernier relevé connu à cette date ou avant.
+    function assetValueAt(assetId, date){
+      var entries = (state.assetEntries[assetId] || []).filter(function(e){ return e.date <= date; });
+      if(!entries.length) return null;
+      var last = entries.sort(function(a, b){ return a.date.localeCompare(b.date); })[entries.length - 1];
+      return last.quantity ? last.price * last.quantity : null;
+    }
+
+    function latestAssetValue(a){
+      return assetValueAt(a.id, "9999-12-31");
+    }
+
+    // Construction de la timeline jour par jour à partir de TOUTES les dates de relevés des actifs
+    var allDates = {};
+    peaDetailAssets.concat(outsideAssets).forEach(function(a){
+      (state.assetEntries[a.id] || []).forEach(function(e){ allDates[e.date] = true; });
+    });
+    var timeline = Object.keys(allDates).sort();
+
+    // Coût total d'achat de toutes les lignes (prix d'achat × quantité actuelle)
+    function purchaseCost(a){
+      if(!a.purchasePrice) return null;
+      var v = latestAssetValue(a);
+      if(v == null) return null;
+      var lastEntry = (state.assetEntries[a.id] || []).slice().sort(function(x, y){ return x.date.localeCompare(y.date); });
+      var qty = lastEntry.length ? lastEntry[lastEntry.length - 1].quantity : null;
+      return qty ? a.purchasePrice * qty : null;
+    }
+
+    // Timeline pour le graphique des actifs PEA
+    var timelineData = timeline.map(function(date){
+      var total = 0; var hasAll = false; var hasAny = false;
+      peaDetailAssets.forEach(function(a){
+        var v = assetValueAt(a.id, date);
+        if(v != null){ total += v; hasAny = true; }
+      });
+      return { date: date, label: entryLabel(date), total: Math.round(total * 100) / 100, hasAny: hasAny };
+    }).filter(function(d){ return d.hasAny; });
+
+    // Valeurs actuelles et plus-values par ligne
+    var outsideTotal = 0;
+    var outsideDetail = outsideAssets.map(function(a){
+      var value = latestAssetValue(a);
+      var cost = purchaseCost(a);
+      var gain = (value != null && cost != null) ? Math.round((value - cost) * 100) / 100 : null;
+      if(value != null) outsideTotal += value;
+      return { name: a.name, value: value, gain: gain };
+    });
+
+    var peaDetail = peaDetailAssets.map(function(a){
+      var value = latestAssetValue(a);
+      var cost = purchaseCost(a);
+      var gain = (value != null && cost != null) ? Math.round((value - cost) * 100) / 100 : null;
+      return { name: a.name, value: value, gain: gain };
+    });
+
+    var total = peaValue + outsideTotal;
+
+    if(total === 0 && state.assets.length === 0 && sortedReal.length === 0){
+      container.innerHTML = '<div class="empty">Ajoute au moins un relevé PEA ou une ligne actions/ETF (avec quantité) pour voir ton patrimoine total.</div>';
+      return;
+    }
+
+    // Graphique d'évolution des actifs PEA (valeur totale jour par jour)
+    var chartHtml = "";
+    if(timelineData.length >= 2){
+      chartHtml = '<div style="margin-bottom:14px">' +
+        '<div style="font-size:11.5px;color:var(--ink-soft);font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px">Évolution de la valeur de tes lignes</div>' +
+        buildChart({
+          width: 600, height: 180,
+          labels: timelineData.map(function(d){ return d.label; }),
+          series: [{ data: timelineData.map(function(d){ return d.total; }), color: "#2F6B4F", area: true }],
+          yFormat: function(v){ return v >= 1000 ? Math.round(v/1000) + "k€" : Math.round(v) + "€"; }
+        }) +
+        '</div>';
+    }
+
+    // Tableau détail PEA (lignes internes)
+    var peaDetailHtml = "";
+    if(peaDetail.length > 0){
+      var peaDetailRows = peaDetail.map(function(a){
+        var gainClass = a.gain == null ? "muted" : (a.gain >= 0 ? "pos" : "neg");
+        return '<tr>' +
+          '<td class="muted">' + escapeHtml(a.name) + '</td>' +
+          '<td style="text-align:right">' + (a.value != null ? fmtEur(a.value) : '<span class="muted">—</span>') + '</td>' +
+          '<td style="text-align:right;font-weight:600" class="' + gainClass + '">' + (a.gain != null ? fmtSignedEur(a.gain) : '<span class="muted">—</span>') + '</td>' +
+          '</tr>';
+      }).join("");
+      peaDetailHtml =
+        '<div style="font-size:11.5px;color:var(--ink-soft);margin:12px 0 4px;padding-left:2px">Dont, à l\'intérieur du PEA :</div>' +
+        '<div class="table-card" style="margin-bottom:18px"><div class="table-scroll">' +
+        '<table style="font-size:12px"><thead><tr>' +
+        '<th style="text-align:left">Ligne</th><th>Valeur actuelle</th><th>Plus/moins-value</th>' +
+        '</tr></thead><tbody>' + peaDetailRows + '</tbody></table></div></div>';
+    }
+
+    // Tableau principal (PEA + hors-PEA)
+    var rowsHtml = '<tr><td>PEA (total)</td>' +
+      '<td style="text-align:right;font-weight:600">' + fmtEur(peaValue) + '</td>' +
+      '<td style="text-align:right;font-weight:600" class="' + (peaInterest >= 0 ? 'pos' : 'neg') + '">' + fmtSignedEur(peaInterest) + '</td></tr>';
+    outsideDetail.forEach(function(a){
+      var gainClass = a.gain == null ? "muted" : (a.gain >= 0 ? "pos" : "neg");
+      rowsHtml += '<tr>' +
+        '<td>' + escapeHtml(a.name) + ' <span class="muted" style="font-size:10px">(hors PEA)</span></td>' +
+        '<td style="text-align:right;font-weight:600">' + (a.value != null ? fmtEur(a.value) : '<span class="muted">—</span>') + '</td>' +
+        '<td style="text-align:right;font-weight:600" class="' + gainClass + '">' + (a.gain != null ? fmtSignedEur(a.gain) : '<span class="muted">—</span>') + '</td>' +
+        '</tr>';
+    });
+
+    // Variation vs relevé précédent (pour les actifs PEA)
+    var varLine = "";
+    if(timelineData.length >= 2){
+      var last = timelineData[timelineData.length - 1];
+      var prev = timelineData[timelineData.length - 2];
+      var dayVar = last.total - prev.total;
+      var dayClass = dayVar >= 0 ? "pos" : "neg";
+      varLine = ' &nbsp;·&nbsp; Variation depuis le relevé précédent : <span class="' + dayClass + '" style="font-family:\'IBM Plex Mono\',monospace;font-weight:600">' + fmtSignedEur(dayVar) + '</span>';
+    }
+
+    container.innerHTML =
+      chartHtml +
+      '<div class="summary-grid" style="grid-template-columns:1fr;margin-bottom:14px">' +
+      '<div class="summary-card" style="text-align:center;padding:18px 10px">' +
+      '<div class="summary-label">Patrimoine total suivi ici</div>' +
+      '<div class="summary-value" style="font-size:22px;color:var(--emerald)">' + fmtEur(total) + '</div>' +
+      '</div></div>' +
+      '<div class="table-card"><div style="padding:12px 16px 8px"><h2 style="font-size:15px">Détail</h2></div>' +
+      '<div class="table-scroll"><table><thead><tr>' +
+      '<th style="text-align:left">Ligne</th><th>Valeur</th><th>Plus/moins-value</th>' +
+      '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>' +
+      (varLine ? '<div class="summary-line" style="margin-top:10px">' + 'Lignes PEA' + varLine + '</div>' : '') +
+      peaDetailHtml;
+  }
+
+  function renderAssetChips(){
+    var used = {};
+    state.assets.forEach(function(a){ used[a.name] = true; });
+    var remaining = SUGGESTED_ASSETS.filter(function(s){ return !used[s]; });
+    document.getElementById("asset-chips").innerHTML = remaining.map(function(s){
+      return '<button class="chip" data-action="add-asset-suggested" data-name="' + escapeHtml(s) + '">+ ' + escapeHtml(s) + '</button>';
+    }).join("");
+  }
+
+  function renderAssetCard(asset){
+    var entries = (state.assetEntries[asset.id] || []).slice().sort(function(a, b){ return a.date.localeCompare(b.date); });
+    var purchasePrice = asset.purchasePrice;
+    var purchaseDate = asset.purchaseDate;
+
+    var chartData = entries.map(function(e){
+      return {
+        id: e.id, date: e.date, price: e.price, quantity: e.quantity,
+        value: e.quantity ? Math.round(e.price * e.quantity * 100) / 100 : null,
+        gain: purchasePrice != null ? Math.round((e.price - purchasePrice) * 100) / 100 : null,
+        gainPct: purchasePrice ? Math.round(((e.price - purchasePrice) / purchasePrice) * 1000) / 10 : null
+      };
+    });
+    var hasQty = entries.some(function(e){ return e.quantity; });
+    var latest = chartData.length ? chartData[chartData.length - 1] : null;
+
+    var chartHtml = "";
+    if(chartData.length > 0){
+      var series = [{ data: chartData.map(function(e){ return e.price; }), color: "#B08D57" }];
+      if(hasQty) series.push({ data: chartData.map(function(e){ return e.value; }), color: "#2F6B4F" });
+      chartHtml = buildChart({
+        width: 560, height: 150,
+        labels: chartData.map(function(e){ return monthLabel(e.date); }),
+        series: series,
+        refLine: purchasePrice != null ? { value: purchasePrice, label: purchaseDate ? ("Achat (" + monthLabel(purchaseDate) + ")") : "Achat" } : null,
+        yFormat: function(v){ return (Math.round(v * 100) / 100) + "€"; }
+      });
+    }
+
+    var rowsHtml = chartData.map(function(e){
+      var gainClass = e.gain == null ? "muted" : (e.gain >= 0 ? "pos" : "neg");
+      return '<tr><td>' + monthLabel(e.date) + '</td>' +
+        '<td style="text-align:right">' + e.price + ' €</td>' +
+        '<td style="text-align:right" class="muted">' + (e.quantity != null ? e.quantity : "—") + '</td>' +
+        '<td style="text-align:right;font-weight:600;color:var(--emerald)">' + (e.value != null ? fmtEur(e.value) : "—") + '</td>' +
+        '<td style="text-align:right;font-weight:600" class="' + gainClass + '">' + (e.gain != null ? fmtSignedEur(e.gain) : "—") + '</td>' +
+        '<td style="text-align:center"><button class="btn-icon" style="color:var(--danger)" data-action="remove-asset-entry" data-asset-id="' + asset.id + '" data-entry-id="' + e.id + '">✕</button></td></tr>';
+    }).join("");
+
+    var badgeHtml = "";
+    if(purchasePrice != null && latest){
+      var cls = latest.gain >= 0 ? "pos" : "neg";
+      badgeHtml = '<div class="gain-badge ' + cls + '">' + fmtSignedEur(latest.gain) + ' (' + fmtSignedPct(latest.gainPct) + ')' +
+        (purchaseDate ? '<span class="muted" style="font-weight:500"> · acheté ' + monthLabel(purchaseDate) + '</span>' : '') +
+        '</div>';
+    }
+
+    var bodyHtml = chartData.length === 0
+      ? '<div class="muted" style="font-size:12px;font-style:italic">Aucun relevé pour ' + escapeHtml(asset.name) + ' encore.</div>'
+      : ('<div>' + chartHtml + '</div>' +
+         '<div style="display:flex;justify-content:flex-end;margin:8px 0 2px">' +
+         '<button class="btn btn-ghost" style="padding:5px 9px;font-size:11px" data-action="export-asset-csv" data-id="' + asset.id + '">Export CSV</button></div>' +
+         '<div class="table-scroll" style="margin-top:4px"><table style="font-size:12px"><thead><tr><th style="text-align:left">Mois</th><th>Cours</th><th>Qté</th><th>Valeur</th><th>Var.</th><th></th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>');
+
+    var separateLabel = '<label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-soft);font-weight:400;cursor:pointer;margin-top:8px">' +
+      '<input type="checkbox" data-action="toggle-separate" data-id="' + asset.id + '" ' + (asset.separateAccount ? "checked" : "") + ' style="width:auto;accent-color:var(--emerald)" />' +
+      "Cette ligne est hors PEA (compte-titres séparé, s'ajoute au total patrimoine)</label>";
+
+    return '<div class="asset-card">' +
+      '<div class="asset-head"><h3>' + escapeHtml(asset.name) + '</h3>' +
+      '<button class="btn-icon" style="color:var(--danger)" data-action="remove-asset" data-id="' + asset.id + '">✕</button></div>' +
+      '<div class="purchase-row">' +
+        '<div class="field" style="flex:1 1 110px"><label>Prix d\'achat (€)</label>' +
+        '<input type="number" step="0.01" placeholder="ex. 38.50" id="purchase-input-' + asset.id + '" value="' + (purchasePrice != null ? purchasePrice : "") + '" /></div>' +
+        '<div class="field" style="flex:1 1 110px"><label>Date d\'achat</label>' +
+        '<input type="month" id="purchase-date-' + asset.id + '" value="' + (purchaseDate != null ? purchaseDate : "") + '" /></div>' +
+        '<button class="btn btn-ghost" data-action="save-purchase" data-id="' + asset.id + '">Enregistrer</button>' +
+        badgeHtml +
+      '</div>' +
+      separateLabel +
+      '<div class="row" style="margin:10px 0 8px">' +
+        '<div class="field"><label>Mois</label><input type="month" id="entry-date-' + asset.id + '" /></div>' +
+        '<div class="field"><label>Cours (€)</label><input type="number" step="0.01" placeholder="ex. 42.30" id="entry-price-' + asset.id + '" /></div>' +
+        '<div class="field"><label>Quantité (optionnel)</label><input type="number" step="0.0001" placeholder="ex. 3" id="entry-qty-' + asset.id + '" /></div>' +
+      '</div>' +
+      '<div class="error" id="entry-error-' + asset.id + '"></div>' +
+      '<button class="btn btn-gold" style="margin-bottom:14px" data-action="add-asset-entry" data-id="' + asset.id + '">+ Ajouter un cours</button>' +
+      bodyHtml +
+      '</div>';
+  }
+
+  function renderAssets(){
+    renderAssetChips();
+    var container = document.getElementById("assets-container");
+    if(state.assets.length === 0){
+      container.innerHTML = '<div class="empty">Aucune ligne suivie pour l\'instant — ajoute une action ou un ETF ci-dessus.</div>';
+    } else {
+      container.innerHTML = state.assets.map(renderAssetCard).join("");
+    }
+    renderPatrimoine();
+  }
+
+  function toggleSeparateAccount(id, checked){
+    var asset = state.assets.find(function(a){ return a.id === id; });
+    if(asset) asset.separateAccount = checked;
+    saveState();
+    renderAssets();
+  }
+
+  function addAsset(presetName){
+    var nameInput = document.getElementById("asset-name");
+    var priceInput = document.getElementById("asset-price");
+    var name = (presetName !== undefined ? presetName : nameInput.value).trim();
+    if(!name) return;
+    if(state.assets.some(function(a){ return a.name.toLowerCase() === name.toLowerCase(); })) return;
+    var purchasePrice = presetName !== undefined ? null : (priceInput.value === "" ? null : parseFloat(priceInput.value));
+    var asset = { id: Date.now().toString(), name: name, purchasePrice: purchasePrice };
+    state.assets.push(asset);
+    state.assetEntries[asset.id] = [];
+    nameInput.value = "";
+    priceInput.value = "";
+    saveState();
+    renderAssets();
+  }
+
+  function removeAsset(id){
+    state.assets = state.assets.filter(function(a){ return a.id !== id; });
+    delete state.assetEntries[id];
+    saveState();
+    renderAssets();
+  }
+
+  function savePurchase(id){
+    var val = document.getElementById("purchase-input-" + id).value;
+    var dateVal = document.getElementById("purchase-date-" + id).value;
+    var asset = state.assets.find(function(a){ return a.id === id; });
+    if(asset){
+      asset.purchasePrice = val === "" ? null : parseFloat(val);
+      asset.purchaseDate = dateVal === "" ? null : dateVal;
+    }
+    saveState();
+    renderAssets();
+  }
+
+  function addAssetEntry(id){
+    var date = document.getElementById("entry-date-" + id).value;
+    var price = document.getElementById("entry-price-" + id).value;
+    var qty = document.getElementById("entry-qty-" + id).value;
+    var errEl = document.getElementById("entry-error-" + id);
+    if(!date || price === ""){
+      errEl.textContent = "Renseigne au moins le mois et le cours.";
+      return;
+    }
+    errEl.textContent = "";
+    if(!state.assetEntries[id]) state.assetEntries[id] = [];
+    state.assetEntries[id].push({
+      id: Date.now().toString(), date: date,
+      price: parseFloat(price),
+      quantity: qty === "" ? null : parseFloat(qty)
+    });
+    saveState();
+    renderAssets();
+  }
+
+  function removeAssetEntry(assetId, entryId){
+    state.assetEntries[assetId] = (state.assetEntries[assetId] || []).filter(function(e){ return e.id !== entryId; });
+    saveState();
+    renderAssets();
+  }
+
+  // ---------- Délégation d'événements ----------
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest("[data-action]");
+    if(!btn) return;
+    var action = btn.dataset.action;
+    if(action === "add-real") addReal();
+    else if(action === "remove-real") removeReal(btn.dataset.id);
+    else if(action === "add-versement") addVersement();
+    else if(action === "remove-versement") removeVersement(btn.dataset.id);
+    else if(action === "export-versements-csv") exportVersementsCsv();
+    else if(action === "add-asset") addAsset();
+    else if(action === "add-asset-suggested") addAsset(btn.dataset.name);
+    else if(action === "remove-asset") removeAsset(btn.dataset.id);
+    else if(action === "save-purchase") savePurchase(btn.dataset.id);
+    else if(action === "add-asset-entry") addAssetEntry(btn.dataset.id);
+    else if(action === "remove-asset-entry") removeAssetEntry(btn.dataset.assetId, btn.dataset.entryId);
+    else if(action === "export-real-csv") exportRealCsv();
+    else if(action === "export-projection-csv") exportProjectionCsv();
+    else if(action === "export-asset-csv") exportAssetCsv(btn.dataset.id);
+    else if(action === "export-all-json") showBackup();
+    else if(action === "show-backup") showBackup();
+    else if(action === "copy-backup") copyBackup();
+    else if(action === "restore-from-text") restoreFromText();
+  });
+
+  document.addEventListener("change", function(e){
+    var el = e.target;
+    if(el.dataset && el.dataset.action === "toggle-separate"){
+      toggleSeparateAccount(el.dataset.id, el.checked);
+    } else if(el.id === "import-file-input"){
+      handleImportFile(el.files && el.files[0]);
+    }
+  });
+
+  // ---------- Export CSV ----------
+  function exportRealCsv(){
+    var sorted = state.real.slice().sort(function(a, b){ return a.month.localeCompare(b.month); });
+    var rows = sorted.map(function(e){
+      return [e.month, e.contributed, e.balance, e.balance - e.contributed];
+    });
+    var csv = toCsv(["Date", "Verse_deduit", "Valeur", "Interets"], rows);
+    downloadFile("pea-suivi-reel.csv", csv, "text/csv;charset=utf-8");
+  }
+
+  function exportProjectionCsv(){
+    var sorted = state.real.slice().sort(function(a, b){ return a.month.localeCompare(b.month); });
+    if(sorted.length < 2) return;
+    var result = computeRealReturn(sorted);
+    if(!result) return;
+    var last = sorted[sorted.length - 1];
+    var rows = buildProjectionRows(last, result.annual, result.avgMonthly, state.projHorizon);
+    var csvRows = rows.map(function(r){ return [r.label, r.contributed, r.balance, r.interest]; });
+    var csv = toCsv(["Annee", "Verse_cumule", "Valeur", "Interets"], csvRows);
+    downloadFile("pea-projection.csv", csv, "text/csv;charset=utf-8");
+  }
+
+  function exportAssetCsv(assetId){
+    var asset = state.assets.find(function(a){ return a.id === assetId; });
+    if(!asset) return;
+    var entries = (state.assetEntries[assetId] || []).slice().sort(function(a, b){ return a.date.localeCompare(b.date); });
+    var rows = entries.map(function(e){
+      var value = e.quantity ? Math.round(e.price * e.quantity * 100) / 100 : "";
+      var gain = asset.purchasePrice != null ? Math.round((e.price - asset.purchasePrice) * 100) / 100 : "";
+      return [e.date, e.price, e.quantity != null ? e.quantity : "", value, gain];
+    });
+    var csv = toCsv(["Mois", "Cours", "Quantite", "Valeur", "Variation_vs_achat"], rows);
+    downloadFile("pea-" + asset.name.replace(/[^a-z0-9]/gi, "_").toLowerCase() + ".csv", csv, "text/csv;charset=utf-8");
+  }
+
+  // ---------- Sauvegarde / restauration complète ----------
+  function showBackup(){
+    var payload = JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), state: state }, null, 2);
+    var displayEl = document.getElementById("backup-display");
+    var textEl = document.getElementById("backup-text");
+    if(displayEl) displayEl.style.display = "block";
+    if(textEl) textEl.value = payload;
+    var statusEl = document.getElementById("backup-status");
+    if(statusEl){ statusEl.textContent = ""; statusEl.style.background = ""; }
+  }
+
+  function copyBackup(){
+    var textEl = document.getElementById("backup-text");
+    var statusEl = document.getElementById("copy-status");
+    if(!textEl) return;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(textEl.value).then(function(){
+          if(statusEl){ statusEl.style.display = "block"; setTimeout(function(){ statusEl.style.display = "none"; }, 2000); }
+        });
+      } else {
+        textEl.select();
+        document.execCommand("copy");
+        if(statusEl){ statusEl.style.display = "block"; setTimeout(function(){ statusEl.style.display = "none"; }, 2000); }
+      }
+    } catch(e){ /* silencieux */ }
+  }
+
+  function restoreFromText(){
+    var textEl = document.getElementById("restore-text");
+    if(!textEl || !textEl.value.trim()){ setBackupStatus("✗ Colle d'abord le texte de ta sauvegarde dans le champ.", false); return; }
+    try{
+      var parsed = JSON.parse(textEl.value.trim());
+      var incoming = parsed && parsed.state ? parsed.state : parsed;
+      if(!incoming || typeof incoming !== "object") throw new Error("format invalide");
+      state.projHorizon = incoming.projHorizon || state.projHorizon;
+      state.real = Array.isArray(incoming.real) ? incoming.real : [];
+      state.versements = Array.isArray(incoming.versements) ? incoming.versements : [];
+      state.assets = Array.isArray(incoming.assets) ? incoming.assets : [];
+      state.assetEntries = incoming.assetEntries && typeof incoming.assetEntries === "object" ? incoming.assetEntries : {};
+      saveState();
+      renderVersements();
+      renderReal();
+      renderProjection();
+      renderAssets();
+      textEl.value = "";
+      setBackupStatus("✓ Sauvegarde restaurée : " + state.real.length + " relevé(s) PEA, " + state.versements.length + " versement(s) et " + state.assets.length + " ligne(s) actions/ETF retrouvés. Remonte en haut de la page pour les voir.", true);
+      if(typeof window.scrollTo === "function") window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch(err){
+      console.error("Restauration échouée:", err);
+      setBackupStatus("✗ Le texte collé n'est pas une sauvegarde valide.", false);
+    }
+  }
+
+  function setBackupStatus(message, ok){
+    var statusEl = document.getElementById("backup-status");
+    if(!statusEl) return;
+    statusEl.textContent = message;
+    statusEl.style.fontWeight = "600";
+    statusEl.style.fontSize = "13px";
+    statusEl.style.padding = "8px 10px";
+    statusEl.style.borderRadius = "8px";
+    statusEl.style.marginTop = "10px";
+    if(ok){
+      statusEl.style.background = "var(--emerald-soft)";
+      statusEl.style.color = "var(--emerald)";
+    } else {
+      statusEl.style.background = "rgba(156,74,60,0.12)";
+      statusEl.style.color = "var(--danger)";
+    }
+  }
+
+  function handleImportFile(file){
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var parsed = JSON.parse(reader.result);
+        var incoming = parsed && parsed.state ? parsed.state : parsed;
+        if(!incoming || typeof incoming !== "object"){
+          throw new Error("format invalide");
+        }
+        state.projHorizon = incoming.projHorizon || state.projHorizon;
+        state.real = Array.isArray(incoming.real) ? incoming.real : [];
+        state.versements = Array.isArray(incoming.versements) ? incoming.versements : [];
+        state.assets = Array.isArray(incoming.assets) ? incoming.assets : [];
+        state.assetEntries = incoming.assetEntries && typeof incoming.assetEntries === "object" ? incoming.assetEntries : {};
+        saveState();
+        renderVersements();
+        renderReal();
+        renderProjection();
+        renderAssets();
+        var count = state.real.length + state.assets.length;
+        setBackupStatus("✓ Sauvegarde restaurée : " + state.real.length + " relevé(s) PEA, " + state.versements.length + " versement(s) et " + state.assets.length + " ligne(s) actions/ETF retrouvés. Remonte en haut de la page pour les voir.", true);
+        if(typeof window.scrollTo === "function"){
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }catch(err){
+        console.error("Restauration échouée:", err);
+        setBackupStatus("✗ Le fichier sélectionné n'est pas une sauvegarde valide.", false);
+      }
+    };
+    reader.onerror = function(){
+      setBackupStatus("✗ Impossible de lire ce fichier.", false);
+    };
+    reader.readAsText(file);
+    document.getElementById("import-file-input").value = "";
+  }
+
+  function todayIso(){
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  // ---------- Initialisation ----------
+  function init(){
+    loadState();
+
+    document.getElementById("real-date").value = todayIso();
+    document.getElementById("versement-date").value = todayIso();
+
+    var horizonEl = document.getElementById("proj-horizon");
+    horizonEl.value = state.projHorizon;
+    document.getElementById("proj-horizon-val").textContent = state.projHorizon + " ans";
+    horizonEl.addEventListener("input", function(){
+      state.projHorizon = parseInt(horizonEl.value, 10);
+      document.getElementById("proj-horizon-val").textContent = state.projHorizon + " ans";
+      renderProjection();
+      saveState();
+    });
+
+    renderVersements();
+    renderReal();
+    renderProjection();
+    renderAssets();
+    renderPatrimoine();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
